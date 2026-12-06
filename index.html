@@ -1,0 +1,276 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gênio Quiz do Futebol pra PROs</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;min-height:100vh;padding:20px;
+ font-family:Arial,sans-serif;color:white;
+ background:radial-gradient(circle at top,#183d67,#080d1c 70%);
+ display:flex;justify-content:center;align-items:center;
+}
+#game{width:100%;max-width:650px;text-align:center}
+.logo{font-size:clamp(27px,6vw,42px);font-weight:900;margin-bottom:5px}
+.logo span{color:#42e8a5}
+.subtitle{color:#aabbd0;margin-bottom:25px}
+.panel{
+ background:#121f33;border:1px solid #29415f;
+ border-radius:22px;padding:25px;
+ box-shadow:0 15px 50px #0008;
+}
+.top{display:flex;justify-content:space-between;gap:10px;color:#b8cbe0;font-size:14px}
+.bar{height:9px;background:#263a51;border-radius:20px;margin:18px 0 25px;overflow:hidden}
+#progress{height:100%;width:0;background:linear-gradient(90deg,#32d99b,#8affc9);transition:.3s}
+#question{font-size:clamp(20px,4vw,27px);line-height:1.35;margin:20px 0 25px}
+.answers{display:grid;gap:12px}
+.answer{
+ width:100%;padding:16px;border:1px solid #38516e;
+ border-radius:13px;background:#1b2d45;color:white;
+ font-size:16px;font-weight:bold;cursor:pointer;text-align:left;
+ transition:.15s;
+}
+.answer:hover{background:#294665;transform:translateY(-2px)}
+.answer:disabled{cursor:default;opacity:.8}
+.answer.correct{background:#126b4c;border-color:#42e8a5}
+.answer.wrong{background:#812e3b;border-color:#ff687b}
+#message{min-height:25px;margin-top:18px;font-weight:bold}
+#next,#start,#restart{
+ border:0;border-radius:12px;padding:15px 25px;
+ background:#42e8a5;color:#09251d;font-size:16px;
+ font-weight:900;cursor:pointer;margin-top:15px;
+}
+#next{display:none}
+#start:hover,#next:hover,#restart:hover{filter:brightness(1.1)}
+#result{display:none}
+#result h2{font-size:32px}
+.small{color:#aabbd0;font-size:14px}
+</style>
+</head>
+<body>
+<div id="game">
+ <div class="logo">GÊNIO QUIZ <span>FUTEBOL</span></div>
+ <div class="subtitle">⚽ O desafio dos verdadeiros PROs!</div>
+
+ <div class="panel" id="startScreen">
+  <div style="font-size:65px">🏆</div>
+  <h2>Você é fera no futebol?</h2>
+  <p class="small">São 100 perguntas. Cada erro faz você voltar ao começo!</p>
+  <button id="start">COMEÇAR DESAFIO</button>
+ </div>
+
+ <div class="panel" id="quiz" style="display:none">
+  <div class="top">
+   <span id="number">PERGUNTA 1/100</span>
+   <span id="score">⭐ 0 pontos</span>
+  </div>
+  <div class="bar"><div id="progress"></div></div>
+  <div id="question"></div>
+  <div class="answers" id="answers"></div>
+  <div id="message"></div>
+  <button id="next">PRÓXIMA PERGUNTA ➜</button>
+ </div>
+
+ <div class="panel" id="result">
+  <div style="font-size:75px">🏆</div>
+  <h2>VOCÊ CONSEGUIU!</h2>
+  <p>Você venceu as 100 perguntas do Gênio Quiz do Futebol!</p>
+  <p>⭐ <b>100 de 100 pontos</b></p>
+  <button id="restart">JOGAR NOVAMENTE</button>
+ </div>
+</div>
+
+<script>
+const questions = [
+["Quantos jogadores de cada equipe começam uma partida de futebol?",["9","10","11","12"],2],
+["Quanto tempo dura uma partida normal, sem acréscimos?",["80 minutos","90 minutos","100 minutos","120 minutos"],1],
+["Qual país venceu a Copa do Mundo de 2022?",["Brasil","França","Argentina","Alemanha"],2],
+["Qual país tem mais títulos de Copa do Mundo masculina?",["Alemanha","Brasil","Itália","Argentina"],1],
+["Qual é a função principal do goleiro?",["Fazer laterais","Proteger o gol","Cobrar escanteios","Marcar o juiz"],1],
+["Qual cartão significa expulsão?",["Azul","Verde","Amarelo","Vermelho"],3],
+["Como se chama quando um jogador marca três gols na mesma partida?",["Hat-trick","Trinca","Triplo passe","Gol de ouro"],0],
+["Qual parte do corpo não pode ser usada por jogadores de linha para tocar intencionalmente na bola?",["Cabeça","Peito","Mão ou braço","Pé"],2],
+["Qual seleção venceu a Copa do Mundo de 2018?",["Croácia","França","Brasil","Portugal"],1],
+["Qual destes é um fundamento do futebol?",["Arremesso","Drible","Saque","Rebatida"],1],
+["Qual país sediou a Copa do Mundo de 2014?",["África do Sul","Rússia","Brasil","Japão"],2],
+["Qual jogador é conhecido como Rei do Futebol?",["Pelé","Zico","Romário","Ronaldo"],0],
+["Qual é o nome da competição entre seleções da América do Sul?",["Eurocopa","Copa América","Champions League","Libertadores"],1],
+["Qual destes jogadores é argentino?",["Neymar","Lionel Messi","Vinícius Júnior","Kylian Mbappé"],1],
+["Qual destes jogadores é brasileiro?",["Cristiano Ronaldo","Erling Haaland","Neymar","Luka Modrić"],2],
+["O que acontece quando a bola sai completamente pela linha lateral?",["Escanteio","Tiro de meta","Arremesso lateral","Pênalti"],2],
+["Qual é a distância da marca do pênalti até a linha do gol?",["9 metros","10 metros","11 metros","12 metros"],2],
+["Qual país venceu a primeira Copa do Mundo, em 1930?",["Brasil","Uruguai","Itália","Argentina"],1],
+["Qual é o nome do principal torneio de clubes da Europa?",["Copa América","Champions League","Eurocopa","Mundial de Atletismo"],1],
+["Qual destes clubes é brasileiro?",["Barcelona","Bayern de Munique","Flamengo","Liverpool"],2],
+["Qual é a cor tradicional do uniforme principal da seleção brasileira?",["Azul","Amarelo","Vermelho","Preto"],1],
+["Qual destes jogadores é conhecido como CR7?",["Neymar","Cristiano Ronaldo","Messi","Ronaldinho"],1],
+["O que é um escanteio?",["Cobrança após a bola sair pela linha de fundo tocada por defensor","Um tipo de drible","Uma cobrança no meio-campo","Um cartão"],0],
+["Qual país venceu a Copa do Mundo de 2010?",["Espanha","Holanda","Alemanha","Brasil"],0],
+["Qual posição costuma atuar pelas laterais da defesa?",["Zagueiro","Lateral","Centroavante","Goleiro"],1],
+["Qual é o nome do estádio do Maracanã, no Rio de Janeiro?",["Mineirão","Maracanã","Morumbi","Arena Fonte Nova"],1],
+["Qual destes países fica na Europa?",["Chile","Japão","Portugal","México"],2],
+["Qual seleção é conhecida como Albiceleste?",["Brasil","Argentina","Itália","Inglaterra"],1],
+["Qual é o nome dado ao jogador que atua principalmente no ataque?",["Atacante","Goleiro","Volante","Zagueiro"],0],
+["O que significa VAR no futebol?",["Vídeo Assistente de Regras","Árbitro Assistente de Vídeo","Verificação Automática de Resultado","Valor de Ataque Rápido"],1],
+["Qual destes jogadores ficou famoso pelo drible chamado pedalada?",["Robinho","Buffon","Sergio Ramos","Kanté"],0],
+["Qual país venceu a Copa do Mundo de 2002?",["Alemanha","Brasil","Turquia","França"],1],
+["Qual destes clubes é da Espanha?",["Arsenal","Real Madrid","Juventus","PSG"],1],
+["Qual destes clubes é da Inglaterra?",["Liverpool","Milan","Porto","Ajax"],0],
+["Qual destes clubes é da Itália?",["Chelsea","Bayern","Juventus","Benfica"],2],
+["Qual é o nome da competição entre seleções europeias?",["Eurocopa","Libertadores","Copa do Brasil","Sul-Americana"],0],
+["Quantos pontos uma equipe recebe por uma vitória em uma liga que usa o sistema tradicional?",["1","2","3","4"],2],
+["O que é um gol contra?",["Gol marcado pelo goleiro","Gol marcado na própria meta","Gol de cabeça","Gol de falta"],1],
+["Qual é o nome do jogador que organiza o meio-campo e ajuda na marcação?",["Volante","Centroavante","Goleiro","Ponta"],0],
+["Qual país venceu a Copa do Mundo feminina de 2023?",["Brasil","Inglaterra","Espanha","Estados Unidos"],2],
+["Qual destes jogadores é francês?",["Kylian Mbappé","Lionel Messi","Neymar","Harry Kane"],0],
+["Qual é o nome do torneio sul-americano de clubes mais famoso?",["Champions League","Libertadores","Eurocopa","Copa da Liga Inglesa"],1],
+["Qual é o apelido da seleção brasileira?",["La Roja","Canarinho","Les Bleus","Azzurra"],1],
+["Qual é a principal função do zagueiro?",["Defender a área e impedir ataques","Cobrar todos os escanteios","Ficar no gol","Apitar a partida"],0],
+["Qual país venceu a Copa do Mundo de 1998?",["Brasil","França","Argentina","Itália"],1],
+["Qual destes é um tipo de cobrança no futebol?",["Saque","Tiro livre","Arremesso de três","Pênalti de basquete"],1],
+["O que é impedimento, de forma geral?",["Uma infração relacionada à posição do atacante no momento do passe","Quando a bola sai pela lateral","Quando o goleiro segura a bola","Quando o jogador faz falta"],0],
+["Qual jogador brasileiro é conhecido como Fenômeno?",["Ronaldo Nazário","Kaká","Cafu","Rivaldo"],0],
+["Qual país venceu a Copa do Mundo de 2006?",["França","Itália","Alemanha","Portugal"],1],
+["Qual destes clubes é de Portugal?",["Benfica","Boca Juniors","Dortmund","Tottenham"],0],
+["Qual é o nome do torneio de clubes da América do Sul que reúne equipes de vários países?",["Libertadores","Eurocopa","Copa Africana de Nações","Copa Asiática"],0],
+["Qual jogador costuma usar a camisa número 1?",["Goleiro","Atacante","Ponta","Meia"],0],
+["Qual é o nome do árbitro que fica na lateral com uma bandeira?",["Árbitro assistente","Treinador","Capitão","Massagista"],0],
+["Qual país venceu a Copa do Mundo de 1994?",["Itália","Brasil","Suécia","Argentina"],1],
+["Qual destes jogadores é conhecido como Bruxo?",["Ronaldinho Gaúcho","Pelé","Romário","Kaká"],0],
+["Qual é o nome da área onde o goleiro pode usar as mãos?",["Círculo central","Grande área","Linha lateral","Área técnica"],1],
+["Qual destas ações pode resultar em cartão amarelo?",["Comemoração permitida","Conduta antidesportiva","Passe correto","Cobrança de lateral"],1],
+["Qual destes países venceu a Copa do Mundo de 2014?",["Argentina","Alemanha","Brasil","Holanda"],1],
+["Qual clube é conhecido como Manchester United?",["Clube inglês","Clube espanhol","Clube italiano","Clube brasileiro"],0],
+["Qual destes jogadores é português?",["Cristiano Ronaldo","Lionel Messi","Neymar","Mohamed Salah"],0],
+["Qual é o nome da competição nacional eliminatória mais conhecida do Brasil?",["Copa do Brasil","Eurocopa","Copa da Ásia","Copa Africana"],0],
+["Qual país venceu a Copa do Mundo de 1990?",["Argentina","Alemanha Ocidental","Brasil","Inglaterra"],1],
+["O que acontece quando o goleiro segura a bola com as mãos dentro da própria área?",["É sempre pênalti","É permitido dentro das regras","É gol","O jogo termina"],1],
+["Qual destes jogadores é egípcio?",["Mohamed Salah","Harry Kane","Luka Modrić","Antoine Griezmann"],0],
+["Qual é o nome do estádio do Corinthians em São Paulo?",["Neo Química Arena","Allianz Parque","Morumbi","Mineirão"],0],
+["Qual destes clubes é conhecido como Verdão?",["Palmeiras","Santos","Grêmio","Fluminense"],0],
+["Qual destes clubes é conhecido como Peixe?",["Santos","Flamengo","Botafogo","Cruzeiro"],0],
+["Qual destes clubes é conhecido como Tricolor Gaúcho?",["Grêmio","Palmeiras","Corinthians","Vasco"],0],
+["Qual país venceu a Copa do Mundo de 1986?",["Alemanha","Argentina","Brasil","França"],1],
+["Qual destes jogadores é croata?",["Luka Modrić","Neymar","Mbappé","Messi"],0],
+["Qual é o nome dado ao passe que deixa um companheiro em boa posição para marcar?",["Assistência","Defesa","Falta","Rebatida"],0],
+["Qual é a função do capitão da equipe?",["Representar o time em campo","Escolher o árbitro","Mudar as regras","Apitar o jogo"],0],
+["Qual destes é um equipamento obrigatório do jogador?",["Chuteira","Capacete de moto","Raquete","Luvas de goleiro para todos"],0],
+["Qual país venceu a Copa do Mundo de 1970?",["Itália","Brasil","Inglaterra","Uruguai"],1],
+["Qual destes jogadores é conhecido como Pibe de Oro?",["Diego Maradona","Pelé","Zico","Rivaldo"],0],
+["Qual é o nome da linha que divide o campo em duas metades?",["Linha de fundo","Linha central","Linha da área","Linha do gol"],1],
+["Qual destes clubes é francês?",["Paris Saint-Germain","Real Madrid","Bayern de Munique","Inter de Milão"],0],
+["Qual país venceu a Copa do Mundo de 1982?",["Itália","Brasil","Alemanha Ocidental","Argentina"],0],
+["Qual é o nome da cobrança feita quando o goleiro adversário impede um gol e a bola sai pela linha de fundo após toque do atacante?",["Tiro de meta","Escanteio","Lateral","Pênalti"],0],
+["Qual destes jogadores é inglês?",["Harry Kane","Neymar","Messi","Vinícius Júnior"],0],
+["Qual é o nome do torneio de seleções africanas?",["Copa Africana de Nações","Eurocopa","Copa América","Libertadores"],0],
+["Qual destes clubes é alemão?",["Borussia Dortmund","Barcelona","Arsenal","Napoli"],0],
+["Qual país venceu a Copa do Mundo de 1958?",["Brasil","Suécia","França","México"],0],
+["Qual destes jogadores é conhecido como Kaká?",["Ricardo Izecson dos Santos Leite","Ronaldo Luís Nazário","Robson de Souza","Anderson Luís de Souza"],0],
+["Qual é a duração de cada tempo de uma partida profissional normal?",["30 minutos","40 minutos","45 minutos","50 minutos"],2],
+["Qual destes é um fundamento defensivo?",["Desarme","Chapéu","Caneta","Bicicleta"],0],
+["Qual destes países venceu a Copa do Mundo de 1978?",["Holanda","Argentina","Brasil","Itália"],1],
+["Qual é o nome da área menor em frente ao gol?",["Pequena área","Círculo central","Área técnica","Meia-lua"],0],
+["Qual destes clubes é carioca?",["Fluminense","Grêmio","Bahia","Athletico Paranaense"],0],
+["Qual destes clubes é mineiro?",["Cruzeiro","Santos","Corinthians","Sport"],0],
+["Qual é o nome dado ao jogador que atua entre defesa e ataque?",["Meio-campista","Goleiro","Árbitro","Bandeirinha"],0],
+["Qual país venceu a Copa do Mundo de 1966?",["Inglaterra","Brasil","Portugal","Alemanha Ocidental"],0],
+["Qual destes jogadores é conhecido como Gabigol?",["Gabriel Barbosa","Gabriel Jesus","Gabriel Martinelli","Gabriel Magalhães"],0],
+["Qual é a cor do cartão que o árbitro usa para advertir um jogador?",["Amarelo","Roxo","Branco","Verde"],0],
+["Qual país venceu a Copa do Mundo de 1954?",["Hungria","Alemanha Ocidental","Brasil","Uruguai"],1],
+["Qual destes clubes é conhecido como Timão?",["Corinthians","Palmeiras","São Paulo","Santos"],0],
+["Qual destes jogadores é conhecido como Vini Jr.?",["Vinícius Júnior","Vinícius Tobias","Vitor Roque","Vitor Reis"],0],
+["Qual é o nome do jogador que fica mais avançado para tentar marcar gols?",["Centroavante","Zagueiro","Lateral","Volante"],0],
+["Qual país venceu a Copa do Mundo de 1934?",["Itália","Brasil","Uruguai","Tchecoslováquia"],0],
+["Qual país venceu a Copa do Mundo de 1938?",["Hungria","Itália","Brasil","França"],1],
+["Qual é o nome da entidade que organiza o futebol mundial?",["FIFA","NBA","COI","FIBA"],0],
+["Última pergunta: quantas perguntas você respondeu neste desafio?",["99","100","101","90"],1]
+];
+
+let current=0, score=0, locked=false;
+
+const startScreen=document.getElementById("startScreen");
+const quiz=document.getElementById("quiz");
+const result=document.getElementById("result");
+const question=document.getElementById("question");
+const answers=document.getElementById("answers");
+const message=document.getElementById("message");
+const next=document.getElementById("next");
+
+function startGame(){
+ current=0;score=0;
+ startScreen.style.display="none";
+ result.style.display="none";
+ quiz.style.display="block";
+ showQuestion();
+}
+
+function showQuestion(){
+ locked=false;
+ next.style.display="none";
+ message.textContent="";
+ document.getElementById("number").textContent=
+ "PERGUNTA "+(current+1)+"/"+questions.length;
+ document.getElementById("score").textContent="⭐ "+score+" pontos";
+ document.getElementById("progress").style.width=
+ (current/questions.length*100)+"%";
+
+ const q=questions[current];
+ question.textContent=q[0];
+ answers.innerHTML="";
+
+ q[1].forEach((option,index)=>{
+  const button=document.createElement("button");
+  button.className="answer";
+  button.textContent=String.fromCharCode(65+index)+") "+option;
+  button.onclick=()=>checkAnswer(index,button);
+  answers.appendChild(button);
+ });
+}
+
+function checkAnswer(index,button){
+ if(locked)return;
+ locked=true;
+ const correct=questions[current][2];
+ const all=answers.querySelectorAll("button");
+ all.forEach((b,i)=>{
+  b.disabled=true;
+  if(i===correct)b.classList.add("correct");
+ });
+ if(index===correct){
+  score++;
+  message.textContent="✅ ACERTOU! Mandou bem!";
+  message.style.color="#42e8a5";
+  document.getElementById("score").textContent="⭐ "+score+" pontos";
+  next.style.display="inline-block";
+ }else{
+  button.classList.add("wrong");
+  message.textContent="❌ ERROU! Voltando para a pergunta 1...";
+  message.style.color="#ff7181";
+  setTimeout(()=>{
+   alert("Você errou! O desafio recomeçou do início.");
+   current=0;score=0;
+   showQuestion();
+  },1200);
+ }
+}
+
+function nextQuestion(){
+ current++;
+ if(current>=questions.length){
+  quiz.style.display="none";
+  result.style.display="block";
+  document.getElementById("progress").style.width="100%";
+ }else{
+  showQuestion();
+ }
+}
+
+document.getElementById("start").onclick=startGame;
+document.getElementById("restart").onclick=startGame;
+next.onclick=nextQuestion;
+</script>
+</body>
+</html>
